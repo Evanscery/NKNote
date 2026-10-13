@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>日记 · 编辑器原型</title>
+<style>
+  :root{
+    --paper:#fbfaf7; --paper-2:#f3f1ea; --ink:#26221c; --ink-soft:#6b6459;
+    --line:#e7e2d6; --accent:#b45309; --accent-soft:#fbe9d5; --shadow:0 1px 2px rgba(40,32,20,.06),0 8px 24px rgba(40,32,20,.06);
+    --radius:14px; --ease:cubic-bezier(.22,.61,.36,1);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --paper:#191817; --paper-2:#211f1d; --ink:#ece8e0; --ink-soft:#9b948a;
+      --line:#302d29; --accent:#e6a15c; --accent-soft:#3a2c1c; --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 32px rgba(0,0,0,.35); }
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow:hidden;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  #app{display:flex;height:100dvh}
+
+  /* ---------- 侧栏 ---------- */
+  #sidebar{
+    width:300px;flex:0 0 300px;display:flex;flex-direction:column;
+    background:var(--paper-2);border-right:1px solid var(--line);
+    transition:transform .28s var(--ease);
+  }
+  .side-head{display:flex;align-items:center;gap:10px;padding:18px 16px 10px}
+  .brand{font-weight:650;font-size:16px;letter-spacing:.02em;flex:1}
+  .brand small{display:block;font-weight:400;font-size:11px;color:var(--ink-soft);letter-spacing:.06em;margin-top:2px}
+  .icon-btn{
+    width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+    color:var(--ink-soft);transition:background .18s var(--ease),color .18s var(--ease),transform .18s var(--ease);
+  }
+  .icon-btn:hover{background:var(--paper);color:var(--ink)}
+  .icon-btn:active{transform:scale(.92)}
+  .new-btn{background:var(--accent);color:#fff;box-shadow:0 4px 12px rgba(180,83,9,.28)}
+  .new-btn:hover{background:var(--accent);color:#fff;filter:brightness(1.06)}
+  .search{padding:6px 16px 10px}
+  .search input{
+    width:100%;border:1px solid var(--line);background:var(--paper);color:var(--ink);
+    border-radius:10px;padding:9px 12px;font:inherit;font-size:13px;outline:none;
+    transition:border-color .18s var(--ease),box-shadow .18s var(--ease);
+  }
+  .search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  #list{list-style:none;margin:0;padding:0 10px 10px;overflow-y:auto;flex:1;scrollbar-width:thin}
+  .item{
+    padding:11px 12px;border-radius:12px;margin:2px 0;cursor:pointer;position:relative;
+    transition:background .16s var(--ease),transform .16s var(--ease);
+    animation:rise .3s var(--ease) both;
+  }
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .item:hover{background:var(--paper)}
+  .item.active{background:var(--paper);box-shadow:var(--shadow)}
+  .item.active::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:3px;background:var(--accent)}
+  .item .t{font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item .p{font-size:12px;color:var(--ink-soft);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item .d{font-size:11px;color:var(--ink-soft);margin-top:5px;opacity:.8}
+  .empty-list{padding:24px 16px;color:var(--ink-soft);font-size:13px;text-align:center}
+  .side-foot{border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:6px;align-items:center}
+  .side-foot .chip{font-size:11px;color:var(--ink-soft);flex:1;display:flex;align-items:center;gap:6px}
+  .dot{width:6px;height:6px;border-radius:50%;background:#22a06b;box-shadow:0 0 0 3px rgba(34,160,107,.15)}
+  .mini{font-size:11.5px;color:var(--ink-soft);padding:6px 8px;border-radius:8px;transition:background .16s var(--ease),color .16s var(--ease)}
+  .mini:hover{background:var(--paper);color:var(--ink)}
+
+  /* ---------- 编辑区 ---------- */
+  #main{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
+  #toolbar{
+    display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:9px 14px;
+    border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--paper) 88%,transparent);
+    backdrop-filter:saturate(1.4) blur(8px);position:sticky;top:0;z-index:5;
+  }
+  .tb{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--ink-soft);font-size:14px;
+    transition:background .15s var(--ease),color .15s var(--ease),transform .12s var(--ease)}
+  .tb:hover{background:var(--paper-2);color:var(--ink)}
+  .tb:active{transform:scale(.9)}
+  .tb.on{background:var(--accent-soft);color:var(--accent)}
+  .tb.wide{width:auto;padding:0 10px;font-size:12.5px;font-weight:600}
+  .sep{width:1px;height:20px;background:var(--line);margin:0 6px}
+  #mobileList{display:none}
+
+  #scroll{flex:1;overflow-y:auto;scrollbar-width:thin}
+  #page{max-width:760px;margin:0 auto;padding:34px 30px 140px}
+  #title{
+    width:100%;border:0;background:none;outline:none;color:var(--ink);
+    font:inherit;font-size:30px;font-weight:700;line-height:1.3;letter-spacing:-.01em;padding:0;
+  }
+  #title::placeholder{color:var(--ink-soft);opacity:.45}
+  #meta{font-size:12px;color:var(--ink-soft);margin:12px 0 22px;display:flex;gap:12px;align-items:center}
+  #content{
+    outline:none;font-size:17px;line-height:1.85;color:var(--ink);min-height:52vh;
+    caret-color:var(--accent);
+  }
+  #content:empty::before{content:attr(data-ph);color:var(--ink-soft);opacity:.5}
+  #content p{margin:0 0 14px}
+  #content h1{font-size:25px;margin:26px 0 12px;line-height:1.35}
+  #content h2{font-size:20px;margin:22px 0 10px;line-height:1.4}
+  #content h3{font-size:17px;margin:18px 0 8px;color:var(--ink-soft)}
+  #content blockquote{margin:16px 0;padding:6px 0 6px 16px;border-left:3px solid var(--accent);color:var(--ink-soft);font-style:italic}
+  #content ul,#content ol{margin:0 0 14px;padding-left:24px}
+  #content li{margin:4px 0}
+  #content a{color:var(--accent);text-underline-offset:3px}
+  #content hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+  #content pre{background:var(--paper-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow:auto;font-size:13.5px;line-height:1.6}
+  #content img.entry-img{
+    display:block;max-width:100%;height:auto;margin:16px 0;border-radius:12px;box-shadow:var(--shadow);
+    animation:fade .35s var(--ease) both;
+  }
+  @keyframes fade{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
+  #content img.entry-img.dragover{outline:3px solid var(--accent);outline-offset:3px}
+
+  /* ---------- 状态 & 空态 ---------- */
+  #status{
+    position:absolute;right:18px;bottom:16px;display:flex;align-items:center;gap:8px;
+    font-size:12px;color:var(--ink-soft);background:var(--paper);border:1px solid var(--line);
+    padding:7px 12px;border-radius:999px;box-shadow:var(--shadow);
+    opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .3s var(--ease),transform .3s var(--ease);
+  }
+  #status.show{opacity:1;transform:none}
+  #status .sdot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  #welcome{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--ink-soft);padding:24px}
+  #welcome button{margin-top:16px;background:var(--accent);color:#fff;padding:10px 18px;border-radius:11px;font-weight:600;box-shadow:0 6px 18px rgba(180,83,9,.28)}
+  .hidden{display:none !important}
+
+  /* ---------- 移动端 ---------- */
+  @media (max-width:760px){
+    #sidebar{position:fixed;inset:0 auto 0 0;z-index:20;box-shadow:0 0 0 100vmax rgba(0,0,0,.001);transform:translateX(-102%)}
+    #sidebar.open{transform:none;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+    #scrim{position:fixed;inset:0;background:rgba(20,16,10,.35);z-index:15;opacity:0;pointer-events:none;transition:opacity .28s var(--ease)}
+    #scrim.show{opacity:1;pointer-events:auto}
+    #mobileList{display:grid}
+    #page{padding:22px 18px 130px}
+    #title{font-size:25px}
+    #content{font-size:16.5px}
+    #toolbar{padding:8px 10px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="side-head">
+      <div class="brand">日记<small>LOCAL-FIRST · 原型</small></div>
+      <button class="icon-btn new-btn" id="newBtn" title="新建日记" aria-label="新建日记">＋</button>
+    </div>
+    <div class="search"><input id="search" type="search" placeholder="搜索日记…" autocomplete="off"></div>
+    <ul id="list"></ul>
+    <div class="side-foot">
+      <span class="chip"><span class="dot"></span><span id="stat">本地存储</span></span>
+      <button class="mini" id="exportBtn" title="导出全部为可迁移文件">导出</button>
+      <button class="mini" id="importBtn" title="导入 JSON / TXT / MD">导入</button>
+      <input type="file" id="importFile" accept=".json,.txt,.md,application/json,text/plain" multiple class="hidden">
+    </div>
+  </aside>
+  <div id="scrim"></div>
+
+  <section id="main">
+    <div id="toolbar">
+      <button class="tb" id="mobileList" title="日记列表">☰</button>
+      <button class="tb" data-cmd="undo" title="撤销">↶</button>
+      <button class="tb" data-cmd="redo" title="重做">↷</button>
+      <span class="sep"></span>
+      <button class="tb" data-cmd="bold" title="加粗 (Ctrl/⌘+B)"><b>B</b></button>
+      <button class="tb" data-cmd="italic" title="斜体 (Ctrl/⌘+I)"><i>I</i></button>
+      <button class="tb" data-cmd="underline" title="下划线 (Ctrl/⌘+U)"><u>U</u></button>
+      <button class="tb" data-cmd="strikeThrough" title="删除线"><s>S</s></button>
+      <span class="sep"></span>
+      <button class="tb" data-cmd="formatBlock" data-val="H1" title="标题一">H1</button>
+      <button class="tb" data-cmd="formatBlock" data-val="H2" title="标题二">H2</button>
+      <button class="tb" data-cmd="formatBlock" data-val="P" title="正文">正文</button>
+      <span class="sep"></span>
+      <button class="tb" data-cmd="insertUnorderedList" title="无序列表">•</button>
+      <button class="tb" data-cmd="insertOrderedList" title="有序列表">1.</button>
+      <button class="tb" data-cmd="formatBlock" data-val="BLOCKQUOTE" title="引用">❝</button>
+      <button class="tb" data-cmd="formatBlock" data-val="PRE" title="代码块">&lt;/&gt;</button>
+      <span class="sep"></span>
+      <button class="tb" id="imgBtn" title="插入图片">▧</button>
+      <button class="tb" data-cmd="createLink" title="插入链接">🔗</button>
+      <button class="tb" data-cmd="insertHorizontalRule" title="分隔线">―</button>
+      <button class="tb" data-cmd="removeFormat" title="清除格式">✕</button>
+      <input type="file" id="imgFile" accept="image/*" multiple class="hidden">
+    </div>
+
+    <div id="scroll">
+      <div id="page">
+        <input id="title" placeholder="标题" autocomplete="off" spellcheck="false">
+        <div id="meta"><span id="metaDate"></span><span id="metaCount"></span></div>
+        <div id="content" contenteditable="true" spellcheck="false" data-ph="写点什么吧……支持粘贴 / 拖入图片，图文混排。"></div>
+      </div>
+    </div>
+
+    <div id="status"><span class="sdot"></span><span id="statusText">已保存到本地</span></div>
+    <div id="welcome" class="hidden">
+      <div>
+        <p style="font-size:15px;margin:0 0 4px">还没有日记</p>
+        <p style="font-size:13px;opacity:.8;margin:0">数据只存在这台设备上，随时可导出迁移。</p>
+        <button id="welcomeBtn">开始写第一篇</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   日记编辑器原型 — 本地优先 / 内容寻址图片 / 可迁移
+   说明：正文以富文本结构保存；图片按内容哈希存为独立二进制块，
+        正文只存引用（data-hash），换设备只传缺失的图，天然去重。
+   ============================================================ */
+
+/* ---------- IndexedDB ---------- */
+const DB = "diary-proto", VER = 1;
+let db;
+const openDB = () => new Promise((res, rej) => {
+  const r = indexedDB.open(DB, VER);
+  r.onupgradeneeded = e => {
+    const d = e.target.result;
+    if (!d.objectStoreNames.contains("entries")) d.createObjectStore("entries", { keyPath: "id" });
+    if (!d.objectStoreNames.contains("blobs")) d.createObjectStore("blobs", { keyPath: "hash" });
+  };
+  r.onsuccess = () => res(r.result);
+  r.onerror = () => rej(r.error);
+});
+const store = (name, mode) => db.transaction(name, mode).objectStore(name);
+const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const allEntries = () => req(store("entries", "readonly").getAll());
+const getEntry = id => req(store("entries", "readonly").get(id));
+const putEntry = e => req(store("entries", "readwrite").put(e));
+const delEntry = id => req(store("entries", "readwrite").delete(id));
+const putBlob = b => req(store("blobs", "readwrite").put(b));
+const getBlob = h => req(store("blobs", "readonly").get(h));
+const allBlobs = () => req(store("blobs", "readonly").getAll());
+
+/* ---------- 工具 ---------- */
+const $ = s => document.querySelector(s);
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2));
+const fmt = ts => new Date(ts).toLocaleString("zh-CN", { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
+
+const urlCache = new Map();
+async function urlFor(hash) {
+  if (urlCache.has(hash)) return urlCache.get(hash);
+  const rec = await getBlob(hash);
+  if (!rec) return "";
+  const u = URL.createObjectURL(rec.blob);
+  urlCache.set(hash, u);
+  return u;
+}
+
+async function sha256Hex(buf) {
+  if (self.crypto && crypto.subtle) {
+    try {
+      const d = await crypto.subtle.digest("SHA-256", buf);
+      return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join("");
+    } catch (_) { /* 降级 */ }
+  }
+  const b = new Uint8Array(buf);
+  let h = 0x811c9dc5 >>> 0;
+  for (let i = 0; i < b.length; i++) { h ^= b[i]; h = Math.imul(h, 16777619) >>> 0; }
+  return "fnv" + h.toString(16) + b.length.toString(16);
+}
+
+function sanitize(html) {
+  const t = document.createElement("div");
+  t.innerHTML = html;
+  t.querySelectorAll("script,style,iframe,object,embed,link,meta,form,input,button").forEach(n => n.remove());
+  t.querySelectorAll("*").forEach(el => {
+    [...el.attributes].forEach(a => {
+      const n = a.name.toLowerCase();
+      if (n.startsWith("on")) el.removeAttribute(a.name);
+      if ((n === "href" || n === "src") && /^\s*javascript:/i.test(a.value)) el.removeAttribute(a.name);
+    });
+  });
+  t.querySelectorAll("img[data-hash]").forEach(img => img.removeAttribute("src"));
+  return t.innerHTML;
+}
+
+async function hydrateImages(root) {
+  for (const img of root.querySelectorAll("img[data-hash]")) {
+    const u = await urlFor(img.dataset.hash);
+    if (u) img.src = u;
+  }
+}
+
+/* ---------- 状态 ---------- */
+let entries = [], currentId = null, saveTimer = null, searchTerm = "";
+const contentEl = $("#content"), titleEl = $("#title");
+
+/* ---------- 列表 ---------- */
+function previewOf(html) {
+  const d = document.createElement("div");
+  d.innerHTML = html;
+  return (d.textContent || "").replace(/\s+/g, " ").trim().slice(0, 70);
+}
+
+function renderList() {
+  const list = $("#list");
+  list.innerHTML = "";
+  const kw = searchTerm.trim().toLowerCase();
+  const shown = entries
+    .filter(e => !kw || (e.title + " " + previewOf(e.html)).toLowerCase().includes(kw))
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+
+  if (!shown.length) {
+    const li = document.createElement("li");
+    li.className = "empty-list";
+    li.textContent = kw ? "没有匹配的日记" : "还没有日记";
+    list.appendChild(li);
+    return;
+  }
+  shown.forEach((e, i) => {
+    const li = document.createElement("li");
+    li.className = "item" + (e.id === currentId ? " active" : "");
+    li.style.animationDelay = Math.min(i * 22, 180) + "ms";
+    li.innerHTML = '<div class="t"></div><div class="p"></div><div class="d"></div>';
+    li.querySelector(".t").textContent = e.title || "无标题";
+    li.querySelector(".p").textContent = previewOf(e.html) || "空日记";
+    li.querySelector(".d").textContent = fmt(e.updatedAt);
+    li.addEventListener("click", () => selectEntry(e.id));
+    list.appendChild(li);
+  });
+}
+
+/* ---------- 选中 / 保存 ---------- */
+async function selectEntry(id) {
+  await flushSave();
+  const e = entries.find(x => x.id === id);
+  if (!e) return;
+  currentId = id;
+  titleEl.value = e.title || "";
+  contentEl.innerHTML = e.html || "";
+  await hydrateImages(contentEl);
+  $("#metaDate").textContent = fmt(e.createdAt);
+  updateCount();
+  $("#welcome").classList.add("hidden");
+  renderList();
+  closeDrawer();
+  contentEl.focus();
+}
+
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushSave, 420);
+}
+
+async function flushSave() {
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  if (!currentId) return;
+  const e = entries.find(x => x.id === currentId);
+  if (!e) return;
+  const html = sanitize(contentEl.innerHTML);
+  const title = titleEl.value.trim();
+  if (e.html === html && e.title === title) return;
+  e.html = html;
+  e.title = title;
+  e.updatedAt = Date.now();
+  await putEntry(e);
+  renderList();
+  flashSaved();
+}
+
+function updateCount() {
+  const txt = (contentEl.textContent || "").replace(/\s/g, "");
+  $("#metaCount").textContent = txt.length ? txt.length + " 字" : "";
+}
+
+let flashTimer = null;
+function flashSaved() {
+  const s = $("#status");
+  s.classList.add("show");
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => s.classList.remove("show"), 1400);
+}
+
+async function newEntry(seed) {
+  await flushSave();
+  const now = Date.now();
+  const e = { id: uid(), title: seed ? seed.title : "", html: seed ? seed.html : "", createdAt: now, updatedAt: now };
+  await putEntry(e);
+  entries.push(e);
+  await selectEntry(e.id);
+  titleEl.focus();
+  return e;
+}
+
+/* ---------- 编辑命令 ---------- */
+function exec(cmd, val) {
+  if (cmd === "createLink") {
+    const u = prompt("链接地址：", "https://");
+    if (!u) return;
+    document.execCommand("createLink", false, u);
+  } else {
+    document.execCommand(cmd, false, val || null);
+  }
+  contentEl.focus();
+  scheduleSave();
+}
+
+document.querySelectorAll(".tb[data-cmd]").forEach(btn => {
+  btn.addEventListener("mousedown", e => e.preventDefault());
+  btn.addEventListener("click", () => exec(btn.dataset.cmd, btn.dataset.val));
+});
+
+function refreshToolbar() {
+  document.querySelectorAll(".tb[data-cmd]").forEach(btn => {
+    const c = btn.dataset.cmd;
+    let on = false;
+    try { on = document.queryCommandState(c); } catch (_) {}
+    btn.classList.toggle("on", !!on);
+  });
+}
+document.addEventListener("selectionchange", () => { if (document.activeElement === contentEl) refreshToolbar(); });
+
+/* ---------- 图片（内容寻址） ---------- */
+async function addImageFile(file) {
+  if (!file || !file.type.startsWith("image/")) return;
+  const buf = await file.arrayBuffer();
+  const hash = await sha256Hex(buf);
+  if (!(await getBlob(hash))) await putBlob({ hash, type: file.type, blob: file });
+  const url = await urlFor(hash);
+  contentEl.focus();
+  document.execCommand("insertHTML", false, '<img class="entry-img" src="' + url + '" data-hash="' + hash + '" alt="">');
+  scheduleSave();
+}
+
+$("#imgBtn").addEventListener("click", () => $("#imgFile").click());
+$("#imgFile").addEventListener("change", async e => {
+  for (const f of e.target.files) await addImageFile(f);
+  e.target.value = "";
+});
+
+contentEl.addEventListener("paste", async e => {
+  const items = [...(e.clipboardData ? e.clipboardData.items : [])];
+  const imgs = items.filter(i => i.type.startsWith("image/"));
+  if (imgs.length) {
+    e.preventDefault();
+    for (const it of imgs) { const f = it.getAsFile(); if (f) await addImageFile(f); }
+    return;
+  }
+  const html = e.clipboardData && e.clipboardData.getData("text/html");
+  if (html) { e.preventDefault(); document.execCommand("insertHTML", false, sanitize(html)); scheduleSave(); }
+});
+
+["dragenter", "dragover"].forEach(ev => contentEl.addEventListener(ev, e => { e.preventDefault(); }));
+contentEl.addEventListener("drop", async e => {
+  const files = [...(e.dataTransfer ? e.dataTransfer.files : [])];
+  const imgs = files.filter(f => f.type.startsWith("image/"));
+  if (imgs.length) { e.preventDefault(); for (const f of imgs) await addImageFile(f); }
+});
+
+/* ---------- 输入事件 ---------- */
+titleEl.addEventListener("input", scheduleSave);
+contentEl.addEventListener("input", () => { scheduleSave(); updateCount(); });
+$("#search").addEventListener("input", e => { searchTerm = e.target.value; renderList(); });
+
+document.addEventListener("keydown", e => {
+  if ((e.metaKey || e.ctrlKey) && !e.shiftKey) {
+    const k = e.key.toLowerCase();
+    if (k === "b" || k === "i" || k === "u") { e.preventDefault(); exec(k === "b" ? "bold" : k === "i" ? "italic" : "underline"); }
+    if (k === "s") { e.preventDefault(); flushSave(); }
+  }
+});
+
+/* ---------- 导出 / 导入（可迁移） ---------- */
+const blobToDataURL = b => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(b); });
+function dataURLToBlob(u) {
+  const [head, body] = u.split(",");
+  const mime = (head.match(/:(.*?);/) || [, "application/octet-stream"])[1];
+  const bin = atob(body), arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type: mime });
+}
+function download(text, name, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+$("#exportBtn").addEventListener("click", async () => {
+  await flushSave();
+  const es = await allEntries();
+  const blobs = {};
+  for (const b of await allBlobs()) blobs[b.hash] = await blobToDataURL(b.blob);
+  const data = { app: "diary-proto", version: 1, exportedAt: Date.now(), entries: es, blobs };
+  download(JSON.stringify(data), "diary-export-" + new Date().toISOString().slice(0, 10) + ".json", "application/json");
+});
+
+$("#importBtn").addEventListener("click", () => $("#importFile").click());
+$("#importFile").addEventListener("change", async e => {
+  for (const f of e.target.files) {
+    const text = await f.text();
+    if (/\.json$/i.test(f.name)) {
+      try {
+        const data = JSON.parse(text);
+        for (const b of Object.values(data.blobs || {})) {
+          const blob = dataURLToBlob(b);
+          const hash = await sha256Hex(await blob.arrayBuffer());
+          if (!(await getBlob(hash))) await putBlob({ hash, type: blob.type, blob });
+        }
+        for (const e2 of (data.entries || [])) {
+          const old = entries.find(x => x.id === e2.id);
+          if (!old || e2.updatedAt > old.updatedAt) {
+            await putEntry(e2);
+            if (old) Object.assign(old, e2); else entries.push(e2);
+          }
+        }
+      } catch (err) { alert("JSON 解析失败：" + err.message); }
+    } else {
+      const esc = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+      const html = text.split(/\n{2,}/).map(p => "<p>" + esc(p).replace(/\n/g, "<br>") + "</p>").join("");
+      await newEntry({ title: f.name.replace(/\.[^.]+$/, ""), html });
+    }
+  }
+  e.target.value = "";
+  await loadAll();
+  flashSaved();
+});
+
+/* ---------- 首次欢迎内容 ---------- */
+async function seedWelcome() {
+  const html =
+    "<h2>欢迎使用日记编辑器原型</h2>" +
+    "<p>这是一个<strong>本地优先</strong>的富文本日记。数据只存在这台设备上，不经过任何服务器。</p>" +
+    "<ul><li><b>图文混排</b>：直接<u>粘贴</u>或拖入图片</li>" +
+    "<li><b>富文本</b>：标题、<i>斜体</i>、列表、引用、代码块</li>" +
+    "<li><b>可迁移</b>：左下角导出为单个文件，换设备导入即可</li></ul>" +
+    "<blockquote>图片按内容哈希独立存储，多篇引用同一张图不会重复，换设备只传缺失的那部分。</blockquote>" +
+    "<p>试着在下面插入一张图：</p>";
+  const e = await newEntry({ title: "开始写日记", html });
+  const c = document.createElement("canvas");
+  c.width = 720; c.height = 300;
+  const g = c.getContext("2d");
+  const grad = g.createLinearGradient(0, 0, 720, 300);
+  grad.addColorStop(0, "#b45309"); grad.addColorStop(1, "#e6a15c");
+  g.fillStyle = grad; g.fillRect(0, 0, 720, 300);
+  g.fillStyle = "rgba(255,255,255,.92)"; g.font = "600 40px -apple-system,sans-serif";
+  g.fillText("图文混排 · inline image", 40, 140);
+  g.font = "20px -apple-system,sans-serif"; g.fillStyle = "rgba(255,255,255,.75)";
+  g.fillText("content-addressed blob · 自动去重", 40, 185);
+  c.toBlob(async b => { const f = new File([b], "welcome.png", { type: "image/png" }); await addImageFile(f); await flushSave(); }, "image/png");
+  return e;
+}
+
+/* ---------- 移动端抽屉 ---------- */
+function openDrawer() { $("#sidebar").classList.add("open"); $("#scrim").classList.add("show"); }
+function closeDrawer() { $("#sidebar").classList.remove("open"); $("#scrim").classList.remove("show"); }
+$("#mobileList").addEventListener("click", openDrawer);
+$("#scrim").addEventListener("click", closeDrawer);
+
+/* ---------- 启动 ---------- */
+async function loadAll() {
+  entries = await allEntries();
+  renderList();
+  if (currentId && !entries.find(e => e.id === currentId)) currentId = null;
+  if (!currentId && entries.length) await selectEntry(entries.sort((a, b) => b.updatedAt - a.updatedAt)[0].id);
+  const has = entries.length > 0;
+  $("#welcome").classList.toggle("hidden", has);
+  if (navigator.storage && navigator.storage.estimate) {
+    navigator.storage.estimate().then(({ usage }) => {
+      $("#stat").textContent = "本地存储 · " + (usage ? (usage / 1024).toFixed(0) + " KB" : "已就绪");
+    });
+  }
+}
+
+$("#newBtn").addEventListener("click", () => newEntry());
+$("#welcomeBtn").addEventListener("click", async () => { await seedWelcome(); });
+window.addEventListener("beforeunload", () => { if (currentId) flushSave(); });
+
+(async function init() {
+  await openDB();
+  await loadAll();
+  if (!entries.length) await seedWelcome();
+  renderList();
+})();
+</script>
+</body>
+</html>
