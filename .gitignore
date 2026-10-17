@@ -13,3 +13,4 @@ src-tauri/gen/android/keystore.properties
 *.jks
 *.keystore
 src-tauri/gen/schemas
+src-tauri/gen/android/.kotlin

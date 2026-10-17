@@ -9,6 +9,23 @@
   let info = $state<{ version: string; deviceName: string; dataDir: string } | null>(null);
   let deviceName = $state("");
   let exporting = $state(false);
+  let pinForm = $state(false);
+  let pin1 = $state("");
+  let pin2 = $state("");
+  const pinOk = $derived(/^\d{4,8}$/.test(pin1) && pin1 === pin2);
+
+  async function savePin() {
+    await app.setPin(pin1);
+    pinForm = false;
+    pin1 = pin2 = "";
+    app.notify("应用锁已开启");
+  }
+  async function clearPin() {
+    const ok = await app.ask({ title: "关闭应用锁？", ok: "关闭" });
+    if (!ok) return;
+    await app.setPin(null);
+    app.notify("应用锁已关闭");
+  }
 
   onMount(async () => {
     app.refreshSync();
@@ -149,6 +166,32 @@
         />
       </div>
       <p class="sample" style="font-family:var(--body-font);font-size:var(--body-size)">今天天气很好，适合写点什么。</p>
+    </div>
+
+    <div class="section-title">隐私</div>
+    <div class="card group">
+      <div class="row">
+        <div class="ic" class:ok={!!app.lock}><Icon name="lock" /></div>
+        <div class="grow">
+          <b>应用锁</b>
+          <div class="sub faint">{app.lock ? "已开启：打开 App 或离开超过 1 分钟后需要输入 PIN" : "打开 App 时需要输入 PIN"}</div>
+        </div>
+        {#if app.lock}
+          <button class="btn small" onclick={clearPin}>关闭</button>
+        {:else if !pinForm}
+          <button class="btn small" onclick={() => (pinForm = true)}>设置 PIN</button>
+        {/if}
+      </div>
+      {#if pinForm && !app.lock}
+        <div class="pinform">
+          <input class="input" type="password" inputmode="numeric" maxlength="8" placeholder="4–8 位数字" bind:value={pin1} />
+          <input class="input" type="password" inputmode="numeric" maxlength="8" placeholder="再输一次" bind:value={pin2} />
+          <div class="row end">
+            <button class="btn ghost small" onclick={() => ((pinForm = false), (pin1 = pin2 = ""))}>取消</button>
+            <button class="btn primary small" disabled={!pinOk} onclick={savePin}>开启</button>
+          </div>
+        </div>
+      {/if}
     </div>
 
     <div class="section-title">数据</div>
@@ -317,6 +360,11 @@
   }
   .link small {
     font-size: 12px;
+  }
+  .pinform {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
   .about p {
     margin: 0;

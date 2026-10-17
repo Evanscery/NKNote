@@ -29,6 +29,9 @@ class AppState {
   wide = $state(false);
   calMonth = $state(localDate().slice(0, 7));
   dialog = $state<Dialog | null>(null);
+  /** PIN lock: a salted SHA-256 of the PIN. It keeps casual eyes out; it does not encrypt local data. */
+  lock = $state<{ salt: string; hash: string; len?: number } | null>(null);
+  locked = $state(false);
 
   byId(id: string | null) {
     return id ? this.entries.find((e) => e.id === id) : undefined;
@@ -139,15 +142,37 @@ class AppState {
   }
 
   async loadPrefs() {
-    const [theme, serif, size] = await Promise.all([
+    const [theme, serif, size, lock] = await Promise.all([
       core.call("settings.get", { key: "theme" }),
       core.call("settings.get", { key: "serif" }),
       core.call("settings.get", { key: "fontSize" }),
+      core.call("settings.get", { key: "lock" }),
     ]);
+    if (lock?.hash) {
+      this.lock = lock;
+      this.locked = true;
+    }
     if (theme) this.theme = theme;
     if (typeof serif === "boolean") this.serif = serif;
     if (typeof size === "number") this.fontSize = size;
     this.applyAppearance();
+  }
+
+  async setPin(pin: string | null) {
+    if (pin === null) {
+      this.lock = null;
+    } else {
+      const salt = crypto.getRandomValues(new Uint8Array(16)).reduce((a, b) => a + b.toString(16).padStart(2, "0"), "");
+      this.lock = { salt, hash: await pinHash(salt, pin), len: pin.length };
+    }
+    await core.call("settings.set", { key: "lock", value: this.lock });
+  }
+
+  async unlock(pin: string) {
+    if (!this.lock) return true;
+    const ok = (await pinHash(this.lock.salt, pin)) === this.lock.hash;
+    if (ok) this.locked = false;
+    return ok;
   }
 
   async setPref(key: "theme" | "serif" | "fontSize", value: any) {
@@ -158,6 +183,18 @@ class AppState {
 }
 
 export const app = new AppState();
+
+async function pinHash(salt: string, pin: string) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`diary-pin:${salt}:${pin}`));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Re-lock after the app has been in the background for a while.
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") hiddenAt = Date.now();
+  else if (app.lock && hiddenAt && Date.now() - hiddenAt > 60_000) app.locked = true;
+});
 
 /** Wraps a state change in a View Transition when the platform supports it. */
 export function navigate(change: () => void) {

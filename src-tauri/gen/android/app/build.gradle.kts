@@ -60,6 +60,10 @@ android {
             optimization {
                enable = true
             }
+            // Store the Rust library deflated: ~40% smaller download (installer extracts it once).
+            packaging {
+                jniLibs.useLegacyPackaging = true
+            }
             proguardFiles(
                 *fileTree(".") {
                   include("**/*.pro")

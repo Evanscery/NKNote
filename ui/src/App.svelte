@@ -11,6 +11,10 @@
   import Trash from "./components/Trash.svelte";
   import Icon from "./components/Icon.svelte";
   import Dialog from "./components/Dialog.svelte";
+  import LockScreen from "./components/LockScreen.svelte";
+
+  // Nothing renders until prefs (theme, PIN lock) are known, so locked content never flashes.
+  let booted = $state(false);
 
   onMount(() => {
     const mq = matchMedia("(min-width: 900px)");
@@ -36,7 +40,10 @@
     };
     document.addEventListener("visibilitychange", vis);
 
-    app.loadPrefs().catch(() => app.applyAppearance());
+    app
+      .loadPrefs()
+      .catch(() => app.applyAppearance())
+      .finally(() => (booted = true));
     app.refresh();
     app.refreshSync();
     const schemeMq = matchMedia("(prefers-color-scheme: dark)");
@@ -62,6 +69,7 @@
   {/if}
 {/snippet}
 
+{#if booted}
 <div class="shell" class:wide={app.wide}>
   {#if app.wide}
     <aside class="side">
@@ -102,6 +110,12 @@
     {/key}
   {/if}
 </div>
+{/if}
+
+<!-- Opaque overlay rather than unmounting, so an open editor isn't torn down by a re-lock. -->
+{#if booted && app.locked}
+  <LockScreen />
+{/if}
 
 <style>
   .shell {

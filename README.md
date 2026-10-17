@@ -7,6 +7,7 @@
 - **自动合并冲突**：每篇日记是一个 Loro CRDT 文档。多台设备离线时同时编辑，联网后逐字合并，不丢内容，界面会提示“已合并”。
 - **一键迁移**：可导入 txt（单篇/多篇）、md、zip（含图片和目录）、Day One JSON 和照片。自动识别日期、按日期拆分、处理 GBK 编码、检测重复与相似内容，导入前可以逐条确认，导入后可以撤销。
 - **导出**：全部日记可导出为 Markdown + 图片的 zip。
+- **应用锁**：可设 4–8 位 PIN，启动时或离开 1 分钟以上回来时需要输入。
 
 ## 架构
 
@@ -48,6 +49,7 @@ cargo run -p diary-devserver -- .devdata 8787   # Rust core 以 HTTP 形式运�
 npm run dev                                      # http://127.0.0.1:5173
 cargo test -p diary-core                         # 单元 + 集成测试（同步收敛、压缩、克隆检测、导入）
 npm run check                                    # svelte-check 类型检查
+# 浏览器端到端测试（双实例同步、并发合并、导入、PIN 锁……）见 tests/e2e/README.md
 ```
 
 ## Android 打包
@@ -76,4 +78,5 @@ npx tauri android build --apk --target aarch64
 - APK 只在构建层面验证过，尚未在真机或模拟器上跑过完整流程（构建机没有 KVM）。
 - HEIC 照片能否显示取决于系统 WebView。
 - 导入时，大压缩包会整体读入内存。
+- 应用锁只是界面级的 PIN，本机数据库没有静态加密（依赖 Android 应用沙箱）。网盘上的数据始终是加密的。
 - M2 规划：Windows 安装包、OneDrive/Dropbox/S3 直连、局域网 P2P、历史版本浏览、SAF 文件夹。M3 规划：Web PWA、iroh 广域网 P2P。
