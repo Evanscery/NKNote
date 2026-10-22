@@ -14,3 +14,4 @@ src-tauri/gen/android/keystore.properties
 *.keystore
 src-tauri/gen/schemas
 src-tauri/gen/android/.kotlin
+design/icon/out/

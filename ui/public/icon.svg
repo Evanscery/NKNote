@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="0.35" y2="1">
+    <stop offset="0" stop-color="#dc8a3a"/>
+    <stop offset="0.55" stop-color="#bf5f12"/>
+    <stop offset="1" stop-color="#9c4508"/>
+  </linearGradient>
+  <radialGradient id="glow" cx="0.28" cy="0.18" r="0.75">
+    <stop offset="0" stop-color="#fff3dc" stop-opacity="0.38"/>
+    <stop offset="1" stop-color="#fff3dc" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="cover" x1="0" y1="0" x2="0.25" y2="1">
+    <stop offset="0" stop-color="#fffbf3"/>
+    <stop offset="1" stop-color="#f3e7d2"/>
+  </linearGradient>
+  <linearGradient id="spine" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#e3d2b3"/>
+    <stop offset="1" stop-color="#efe3cc"/>
+  </linearGradient>
+  <linearGradient id="band" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#a94c0b"/>
+    <stop offset="0.5" stop-color="#c66816"/>
+    <stop offset="1" stop-color="#a94c0b"/>
+  </linearGradient>
+  <linearGradient id="ribbon" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#7c2410"/>
+    <stop offset="1" stop-color="#9a3418"/>
+  </linearGradient>
+  <linearGradient id="moon" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#d27a2a"/>
+    <stop offset="1" stop-color="#b0520c"/>
+  </linearGradient>
+  <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+    <feGaussianBlur stdDeviation="22"/>
+  </filter>
+  <mask id="crescent" maskUnits="userSpaceOnUse" x="-200" y="-200" width="400" height="400">
+    <circle cx="0" cy="0" r="66" fill="#fff"/>
+    <circle cx="30" cy="-22" r="58" fill="#000"/>
+  </mask></defs><rect width="1024" height="1024" rx="228" fill="url(#bg)"/>
+    <rect width="1024" height="1024" rx="228" fill="url(#glow)"/>
+    <g transform="translate(512 470) scale(1.3)">
+  <rect x="-182" y="-214" width="392" height="500" rx="40" fill="#5c2200" opacity="0.42" filter="url(#soft)"/>
+  <!-- page block peeking out on the fore-edge -->
+  <rect x="-176" y="-236" width="384" height="472" rx="36" fill="#ecdec3"/>
+  <path d="M196 -200V200M202 -188V188" stroke="#dcc8a5" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- ribbon bookmark -->
+  <path d="M-62 200H-24V330L-43 309L-62 330Z" fill="url(#ribbon)"/>
+  <!-- cover -->
+  <path d="M-170 -250H156a36 36 0 0 1 36 36V214a36 36 0 0 1-36 36H-170a20 20 0 0 1-20-20V-230a20 20 0 0 1 20-20Z" fill="url(#cover)" stroke="#e0cfae" stroke-width="3"/>
+  <path d="M-170 -250H-134V250H-170a20 20 0 0 1-20-20V-230a20 20 0 0 1 20-20Z" fill="url(#spine)"/>
+  <path d="M-134 -250V250" stroke="#dcc9a7" stroke-width="3"/>
+  <path d="M-114 -222V222" stroke="#dccaa9" stroke-width="4" stroke-dasharray="15 13" stroke-linecap="round"/>
+  <!-- elastic band -->
+  <rect x="118" y="-250" width="26" height="500" fill="url(#band)"/>
+  <path d="M116 -250V250" stroke="#7a3306" stroke-opacity="0.12" stroke-width="4"/>
+  <!-- emblem: crescent + sparkles -->
+  <g transform="translate(-4 -43)" opacity="0.9">
+    <rect x="-200" y="-200" width="400" height="400" fill="#fff" mask="url(#crescent)"/>
+  </g>
+  <g transform="translate(-4 -46)">
+    <rect x="-200" y="-200" width="400" height="400" fill="url(#moon)" mask="url(#crescent)"/>
+    <path d="M54 -74C57.84 -53.84 57.84 -53.84 78 -50C57.84 -46.16 57.84 -46.16 54 -26C50.16 -46.16 50.16 -46.16 30 -50C50.16 -53.84 50.16 -53.84 54 -74Z" fill="#c76a1a"/>
+    <path d="M80 -6C81.92 4.08 81.92 4.08 92 6C81.92 7.92 81.92 7.92 80 18C78.08 7.92 78.08 7.92 68 6C78.08 4.08 78.08 4.08 80 -6Z" fill="#d68a45"/>
+  </g>
+  <!-- title label -->
+  <path d="M-62 92H52M-40 128H30" stroke="#e2d1b2" stroke-width="11" stroke-linecap="round"/></g></svg>
