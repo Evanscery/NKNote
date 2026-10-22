@@ -970,7 +970,7 @@ dependencies = [
 
 [[package]]
 name = "diary-app"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "diary-core",
  "serde_json",
@@ -981,7 +981,7 @@ dependencies = [
 
 [[package]]
 name = "diary-core"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "anyhow",
  "argon2",
@@ -1008,7 +1008,7 @@ dependencies = [
 
 [[package]]
 name = "diary-devserver"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "anyhow",
  "diary-core",
