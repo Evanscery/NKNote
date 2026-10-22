@@ -9,8 +9,17 @@
     $props();
 
   const d = $derived(parseDate(entry.date));
-  const title = $derived(entry.title || entry.preview.split("\n")[0]?.slice(0, 40) || "无标题");
-  const preview = $derived(entry.title ? entry.preview : entry.preview.slice(title.length).trim());
+  // Untitled entries: a short first paragraph stands in as the heading; a long one is shown as body text.
+  const shown = $derived.by(() => {
+    const lines = entry.preview.split("\n");
+    if (entry.title) return { title: entry.title, preview: lines.join(" ") };
+    if (!entry.preview) return { title: entry.images ? "" : "无标题", preview: "" };
+    if (lines[0].length <= 40 && (lines.length > 1 || lines[0].length <= 24))
+      return { title: lines[0], preview: lines.slice(1).join(" ") };
+    return { title: "", preview: lines.join(" ") };
+  });
+  const title = $derived(shown.title);
+  const preview = $derived(shown.preview);
 
   function parts(text: string, q: string) {
     if (!q.trim()) return [{ t: text, m: false }];
@@ -36,12 +45,14 @@
     <span>{weekday(entry.date)}</span>
   </div>
   <div class="body">
-    <div class="title">
-      {#each parts(title, highlight) as p}{#if p.m}<mark>{p.t}</mark>{:else}{p.t}{/if}{/each}
-      {#if entry.mood}<span class="mood">{moodEmoji(entry.mood)}</span>{/if}
-    </div>
+    {#if title || entry.mood}
+      <div class="title">
+        {#each parts(title, highlight) as p}{#if p.m}<mark>{p.t}</mark>{:else}{p.t}{/if}{/each}
+        {#if entry.mood}<span class="mood">{moodEmoji(entry.mood)}</span>{/if}
+      </div>
+    {/if}
     {#if preview}
-      <div class="preview">
+      <div class="preview" class:solo={!title}>
         {#each parts(preview, highlight) as p}{#if p.m}<mark>{p.t}</mark>{:else}{p.t}{/if}{/each}
       </div>
     {/if}
@@ -123,6 +134,12 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
     line-height: 1.55;
+  }
+  .preview.solo {
+    margin-top: 0;
+    color: var(--ink);
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
   }
   .meta {
     display: flex;

@@ -172,7 +172,8 @@ pub fn extract(doc: &LoroDoc) -> EntryIndex {
     let mut blocks = Vec::new();
     walk(&doc.get_map(ROOT).get_deep_value(), &mut blocks, &mut ix.images);
     ix.text = blocks.iter().filter(|s| !s.trim().is_empty()).cloned().collect::<Vec<_>>().join("\n");
-    ix.preview = ix.text.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(140).collect();
+    // Keep paragraph breaks so untitled cards can use the first paragraph as their heading.
+    ix.preview = ix.text.lines().map(|l| l.split_whitespace().collect::<Vec<_>>().join(" ")).collect::<Vec<_>>().join("\n").chars().take(140).collect();
     ix.cover = ix.images.first().cloned();
     ix.words = count_words(&ix.title) + count_words(&ix.text);
     ix

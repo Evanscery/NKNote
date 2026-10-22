@@ -226,6 +226,10 @@ function assert(c, msg) {
   const tb = await b.locator(".ProseMirror p").first().innerText();
   assert(ta.startsWith("【B的开头】") && ta.endsWith("【A的补充】"), "A's open editor merged live: " + ta);
   assert(ta === tb, "A and B converge");
+  await a.keyboard.type("！");
+  await a.waitForTimeout(200);
+  const ta2 = await a.locator(".ProseMirror p").first().innerText();
+  assert(ta2.endsWith("【A的补充】！"), "A's caret followed the remote insert: " + ta2);
   await a.locator(".merged").waitFor({ timeout: 5000 }).catch(() => {});
   await shot(a, "11-A-merged");
 

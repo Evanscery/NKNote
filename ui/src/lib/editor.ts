@@ -3,6 +3,8 @@ import StarterKit from "@tiptap/starter-kit";
 import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
 import Placeholder from "@tiptap/extension-placeholder";
+import { TextSelection } from "@tiptap/pm/state";
+import type { EditorView } from "@tiptap/pm/view";
 import { LoroDoc } from "loro-crdt";
 import { LoroSyncPlugin, LoroUndoPlugin, undo, redo } from "loro-prosemirror";
 import { core } from "./core";
@@ -21,6 +23,7 @@ export class DocSession {
   private unsub: (() => void) | null = null;
   private pushing: Promise<void> = Promise.resolve();
   onSaved: ((pending: boolean) => void) | null = null;
+  view: EditorView | null = null;
 
   constructor(public id: string) {}
 
@@ -62,7 +65,33 @@ export class DocSession {
   /** Pull changes the core has that we don't (sync, import append, restore…). */
   async pull() {
     const bytes = await core.bin("doc.since", { id: this.id }, this.doc.oplogVersion().encode());
-    if (bytes.length) this.doc.import(bytes);
+    if (!bytes.length) return;
+    const view = this.view;
+    const before = view?.state;
+    this.doc.import(bytes);
+    if (!view || !before) return;
+    // loro-prosemirror rebuilds the caret from offsets measured against the already-updated doc,
+    // so text arriving before the caret leaves it behind. Once its own fix-up (a timeout scheduled
+    // from the Loro event) has run, map the old selection across the changed range instead.
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    if (view.isDestroyed) return;
+    const a = before.doc.content;
+    const b = view.state.doc.content;
+    const start = a.findDiffStart(b);
+    if (start == null) return;
+    let { a: endA, b: endB } = a.findDiffEnd(b)!;
+    const overlap = start - Math.min(endA, endB);
+    if (overlap > 0) (endA += overlap), (endB += overlap);
+    const size = view.state.doc.content.size;
+    const map = (p: number) => Math.min(size, p <= start ? p : p >= endA ? p + endB - endA : endB);
+    const { anchor, head } = before.selection;
+    const doc = view.state.doc;
+    view.dispatch(
+      view.state.tr
+        .setSelection(TextSelection.between(doc.resolve(map(anchor)), doc.resolve(map(head))))
+        .setMeta("addToHistory", false),
+    );
   }
 
   async close() {
@@ -188,6 +217,7 @@ export function createEditor(el: HTMLElement, session: DocSession, onUpdate: () 
     },
     onTransaction: onUpdate,
   });
+  session.view = editor.view;
   return editor;
 }
 

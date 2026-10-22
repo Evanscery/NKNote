@@ -33,7 +33,7 @@
     {#each items ?? [] as e (e.id)}
       <div class="card row">
         <div class="grow">
-          <div class="t">{e.title || e.preview.slice(0, 30) || "无标题"}</div>
+          <div class="t">{e.title || e.preview.split("\n")[0].slice(0, 30) || "无标题"}</div>
           <div class="faint small">{prettyDate(e.date)} · {e.words} 字{e.images ? ` · ${e.images} 张图` : ""}</div>
         </div>
         <button class="btn small" onclick={() => restore(e)}><Icon name="restore" size={16} />恢复</button>
